@@ -27,7 +27,7 @@ That is it. The installer handles everything else automatically:
 | Dependency | How It Is Handled |
 |-----------|-------------------|
 | Node.js 22.5+ | Auto-installed via winget if missing or outdated |
-| Docker Engine | Auto-downloaded (parallel chunked) and registered as a Windows service — no Docker Desktop needed |
+| Docker Engine | Auto-downloaded (parallel chunked) and registered as a Windows service, no Docker Desktop needed |
 | Windows Containers feature | Auto-enabled (prompts for elevation if needed) |
 | Hyper-V | Auto-enabled (prompts for elevation if needed) |
 | npm packages | Installed during build step |
@@ -71,11 +71,11 @@ Use the bc-container MCP to check my environment
 | `pull_image` | Pre-pull a BC base image. BC images are 5-15 GB; pulling takes 5-20 minutes. `create_container` does this automatically, but you can trigger it in advance. | `image` |
 | `monitor_container` | Open a live monitoring window showing health, state, and recent logs in a separate terminal. Refreshes automatically. | `containerName`, `refreshInterval` (default: 10) |
 
-**Creating a container** — tell your assistant in plain English. It stops existing containers, resolves the artifact URL, and creates the new one:
+**Creating a container:** tell your assistant in plain English. It stops existing containers, resolves the artifact URL, and creates the new one:
 
 ![Container creation via Copilot CLI](docs/screenshots/poc-container-creation.png)
 
-**Listing containers with status and annotations** — works in both VS Code and the terminal:
+**Listing containers with status and annotations:** works in both VS Code and the terminal:
 
 ![List containers in VS Code](docs/screenshots/poc-vs-code-list-available.png)
 
@@ -96,15 +96,15 @@ Use the bc-container MCP to check my environment
 | `install_test_toolkit` | Install BC Test Toolkit apps into a container. | `containerName`, `scope` (framework or full) |
 | `list_extensions` | List all published extensions in a container. | `containerName` |
 
-**Creating a user** — ask to create a user with a name and password. The agent calls `add_user` and confirms:
+**Creating a user:** ask to create a user with a name and password. The agent calls `add_user` and confirms:
 
 ![Create user in VS Code](docs/screenshots/poc-vs-code-create-user.png)
 
-**Logging in with the created user** — it works immediately in the web client:
+**Logging in with the created user:** it works immediately in the web client:
 
 ![Login with created user](docs/screenshots/poc-login-using-that-user-created.png)
 
-**Verified in Business Central** — the user has full access to the sandbox:
+**Verified in Business Central:** the user has full access to the sandbox:
 
 ![BC web client showing the user](docs/screenshots/poc-show-the-actual-user-created.png)
 
