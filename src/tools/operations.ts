@@ -227,7 +227,7 @@ export function registerOperationTools(
           webUrl ? `🌐 Web Client: ${webUrl}` : '',
           `🔐 Username: admin (use show_defaults to see password)`,
           '',
-          'Next steps: setup_networking (if not done), monitor_container for live dashboard, or get_webclient_url for the full URL.',
+          `IMPORTANT: Call setup_networking for "${safeName}" now to configure the hosts file and SSL certificate. The web client will show "connection not private" until this is done.`,
         ].filter(Boolean).join('\n');
         return toolOk(readyMsg);
       } catch (err) {

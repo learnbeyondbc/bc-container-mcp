@@ -20,10 +20,21 @@ The key difference from BcContainerHelper is the execution model. BcContainerHel
 
 ## Requirements
 
-- **Node.js 22.5 or later** - download from [nodejs.org](https://nodejs.org). The installer checks this and exits early if it is missing.
-- **Docker Engine** - either the standalone Windows service or Docker Desktop running in Windows containers mode.
+- **Windows 10/11 or Windows Server 2019+** with Hyper-V capable hardware.
 
-Everything else (npm packages, TypeScript build, MCP config registration) is handled by the installer.
+That is it. The installer handles everything else automatically:
+
+| Dependency | How It Is Handled |
+|-----------|-------------------|
+| Node.js 22.5+ | Auto-installed via winget if missing or outdated |
+| Docker Engine | Auto-downloaded (parallel chunked) and registered as a Windows service — no Docker Desktop needed |
+| Windows Containers feature | Auto-enabled (prompts for elevation if needed) |
+| Hyper-V | Auto-enabled (prompts for elevation if needed) |
+| npm packages | Installed during build step |
+| TypeScript compilation | Runs automatically |
+| MCP client registration | Auto-registered in Copilot CLI, VS Code, VS Code Insiders, Cursor, and Claude Desktop |
+
+No manual downloads. No Docker Desktop license. No BcContainerHelper.
 
 ## Quick Start
 

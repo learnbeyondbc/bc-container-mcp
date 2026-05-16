@@ -436,8 +436,8 @@ export function registerContainerTools(
                 'Last 25 log lines:',
                 logs,
                 '',
-                'Likely causes: artifact download corruption, network timeout, or insufficient memory.',
-                'Fix: remove the container and try again. If this recurs, use a wired connection or increase memoryLimit.',
+                'Likely causes: artifact download corruption ("Split or spanned archives" error), network timeout, or insufficient memory.',
+                'Fix: call remove_container then create_container again with the same parameters. The retry usually succeeds because this is a transient CDN download issue. If it recurs, try a wired connection or increase memoryLimit.',
               ].join('\n');
               break;
             }
@@ -488,6 +488,10 @@ export function registerContainerTools(
         if (progressOpened) {
           lines.push('Use wait_for_ready to confirm when initialization completes, or monitor_container for a dashboard.');
         }
+
+        lines.push(
+          `IMPORTANT: Once healthy, call setup_networking for "${safeName}" to configure the hosts file and install the SSL certificate. The web client URL will not work in a browser until networking is configured.`,
+        );
 
         // First-run nudge: only show once when no user config has been saved yet
         if (!userConfig.hasConfig) {
