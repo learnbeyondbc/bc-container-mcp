@@ -53,7 +53,7 @@ export async function createServer() {
 
   // Register all tool groups
   registerContainerTools(server, docker, containerExec, artifacts, logger, config, userConfig, pm);
-  registerOperationTools(server, bc, logger);
+  registerOperationTools(server, bc, docker, logger);
   registerDiagnosticTools(server, docker, bc, pm, artifacts, config, logger);
   registerSettingsTools(server, userConfig, config, logger);
   registerDevelopmentTools(server, docker, containerExec, bc, logger);

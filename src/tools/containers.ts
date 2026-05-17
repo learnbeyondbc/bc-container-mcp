@@ -403,7 +403,8 @@ export function registerContainerTools(
           '-e', `username=${username}`,
           '-e', `password=${password}`,
           '-e', `auth=${auth}`,
-          '--label', 'nav=extension-created',
+          '--label', `nav=${args.version ?? 'sandbox'}`,
+          '--label', `country=${country}`,
           imageRef,
         ];
 

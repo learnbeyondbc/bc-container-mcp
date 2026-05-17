@@ -5,12 +5,14 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { BcService } from '../bc/bcService.js';
+import { DockerCli } from '../docker/dockerCli.js';
 import { sanitizeName, toolOk, toolError } from './shared.js';
 import type { Logger } from '../logger.js';
 
 export function registerOperationTools(
   server: McpServer,
   bc: BcService,
+  docker: DockerCli,
   logger: Logger,
 ) {
   // ── publish_app ───────────────────────────────────────────────────────────────
@@ -210,13 +212,31 @@ export function registerOperationTools(
     'Wait for a BC container to become healthy and responsive',
     {
       containerName: z.string().describe('Target container name'),
-      timeoutSeconds: z.number().default(300).describe('Maximum wait time in seconds'),
+      timeoutSeconds: z.number().default(600).describe('Maximum wait time in seconds (default 10 minutes, BC typically needs 3-8 minutes)'),
     },
     async (args) => {
       const safeName = sanitizeName(args.containerName);
       logger.info({ operation: 'wait_for_ready', container: safeName, timeoutSeconds: args.timeoutSeconds }, 'Waiting for container to be ready');
       try {
         const result = await bc.waitForReady(safeName, args.timeoutSeconds * 1000);
+
+        // If result indicates timeout (not an error, just not ready yet), return helpful status
+        if (result.includes('did not become ready')) {
+          // Grab last few log lines so agent knows what's happening
+          let lastLogs = '';
+          try {
+            lastLogs = await docker.getLogs(safeName, 5);
+          } catch { /* ignore */ }
+          const statusMsg = [
+            result,
+            '',
+            lastLogs ? `Latest progress:\n${lastLogs}` : '',
+            '',
+            'The container is likely still initializing (downloading artifacts or starting services).',
+            'Call wait_for_ready again to continue polling, or use get_logs to check progress.',
+          ].filter(Boolean).join('\n');
+          return toolOk(statusMsg);
+        }
         // Surface useful info so the agent doesn't need follow-up questions
         let webUrl = '';
         try { webUrl = await bc.getWebClientUrl(safeName); } catch { /* non-critical */ }

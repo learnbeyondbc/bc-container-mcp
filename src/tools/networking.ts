@@ -71,20 +71,42 @@ export function registerNetworkingTools(
         );
 
         // Part 2: Install SSL certificate (unless hostsOnly)
-        // We download the cert, import it, verify by thumbprint, and write result to a temp file.
+        // Extract cert from inside the container via docker exec (works with all isolation modes).
+        // The cert lives at C:\Run\certificate.cer or fallback to wildcard search.
         const thumbprintFile = `$env:TEMP\\bc-mcp-cert-${safeName}.txt`;
         if (!hostsOnly) {
-          scriptParts.push(
-            `$ErrorActionPreference = 'Stop';`,
-            `$cert = Join-Path $env:TEMP '${safeName}.cer';`,
-            `Invoke-WebRequest -Uri 'http://${ip}:8080/certificate.cer' -OutFile $cert -UseBasicParsing;`,
-            `$imported = Import-Certificate -FilePath $cert -CertStoreLocation Cert:\\LocalMachine\\Root;`,
-            `$thumbprint = $imported.Thumbprint;`,
-            `$verify = Get-ChildItem Cert:\\LocalMachine\\Root\\$thumbprint -ErrorAction SilentlyContinue;`,
-            `if (-not $verify) { throw 'Certificate import failed: not found in Trusted Root after import' };`,
-            `Set-Content '${thumbprintFile}' $thumbprint;`,
-            `Remove-Item $cert -Force;`,
-          );
+          // Extract cert as base64 from container
+          const extractCmd = [
+            `$certPath = if (Test-Path 'C:\\Run\\certificate.cer') { 'C:\\Run\\certificate.cer' }`,
+            `  elseif (Test-Path 'C:\\ssl\\cert.cer') { 'C:\\ssl\\cert.cer' }`,
+            `  else { (Get-ChildItem C:\\Run -Filter *.cer -ErrorAction SilentlyContinue | Select-Object -First 1).FullName };`,
+            `if (-not $certPath -or -not (Test-Path $certPath)) { throw 'No certificate found in container' };`,
+            `[Convert]::ToBase64String([IO.File]::ReadAllBytes($certPath))`,
+          ].join(' ');
+
+          let certB64 = '';
+          try {
+            certB64 = (await docker.run(['exec', safeName, 'powershell', '-Command', extractCmd], 15_000)).trim();
+          } catch (extractErr) {
+            const msg = extractErr instanceof Error ? extractErr.message : String(extractErr);
+            results.push(`⚠️ Could not extract SSL certificate from container: ${msg}`);
+            results.push(`  The container may still be initializing. Try again after wait_for_ready completes.`);
+          }
+
+          if (certB64) {
+            // Write cert to temp file and import via elevated PowerShell
+            const certTempPath = `$env:TEMP\\${safeName}.cer`;
+            scriptParts.push(
+              `$certBytes = [Convert]::FromBase64String('${certB64}');`,
+              `[IO.File]::WriteAllBytes('${certTempPath}', $certBytes);`,
+              `$imported = Import-Certificate -FilePath '${certTempPath}' -CertStoreLocation Cert:\\LocalMachine\\Root;`,
+              `$thumbprint = $imported.Thumbprint;`,
+              `$verify = Get-ChildItem Cert:\\LocalMachine\\Root\\$thumbprint -ErrorAction SilentlyContinue;`,
+              `if (-not $verify) { throw 'Certificate import failed: not found in Trusted Root after import' };`,
+              `Set-Content '${thumbprintFile}' $thumbprint;`,
+              `Remove-Item '${certTempPath}' -Force;`,
+            );
+          }
         }
 
         const fullScript = scriptParts.join('\n');
@@ -120,9 +142,9 @@ export function registerNetworkingTools(
               if (verifyResult.trim()) {
                 results.push(`SSL certificate installed to Trusted Root (verified: ${verifyResult.trim().substring(0, 8)}...)`);
               } else {
-                results.push(`⚠️ SSL certificate may NOT be installed — could not verify in Trusted Root store.`);
+                results.push(`⚠️ SSL certificate may NOT be installed. Could not verify in Trusted Root store.`);
                 results.push(`  This can happen with Hyper-V isolation. Workaround:`);
-                results.push(`  1. Run: docker exec ${safeName} powershell -Command "[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\\ssl\\cert.cer'))"`);
+                  results.push(`  1. Run: docker exec ${safeName} powershell -Command "[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\\Run\\certificate.cer'))"`);
                 results.push(`  2. Save the base64 output to a .cer file and install manually via certmgr.msc`);
               }
             } catch {
