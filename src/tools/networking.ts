@@ -73,7 +73,7 @@ export function registerNetworkingTools(
         // Part 2: Install SSL certificate (unless hostsOnly)
         // Extract cert from inside the container via docker exec (works with all isolation modes).
         // The cert lives at C:\Run\certificate.cer or fallback to wildcard search.
-        const thumbprintFile = `$env:TEMP\\bc-mcp-cert-${safeName}.txt`;
+        const thumbprintFile = `C:\\Windows\\Temp\\bc-mcp-cert-${safeName}.txt`;
         if (!hostsOnly) {
           // Extract cert as base64 from container
           const extractCmd = [
